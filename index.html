@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SHEIN Secret Vault</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        /* --- GLOBAL VARIABLES --- */
+        :root {
+            --bg-color: #f4f6f9;
+            --text-main: #2d3436;
+            --text-secondary: #636e72;
+            --card-bg: #ffffff;
+            --header-bg: #000000;
+            --header-text: #ffffff;
+            --accent: #ff2e63;
+            --accent-gradient: linear-gradient(135deg, #ff2e63, #ff0080);
+            --success: #00b894;
+            --warning: #fdcb6e;
+            --danger: #d63031;
+            --border-radius: 24px;
+            --btn-radius: 16px;
+            --shadow-soft: 0 10px 30px rgba(0,0,0,0.05);
+            --shadow-hover: 0 20px 60px rgba(255, 46, 99, 0.15);
+            --input-bg: #f1f2f6;
+            --input-border: #dfe6e9;
+            --transition-speed: 0.3s;
+            --bounce: cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        body.dark-mode {
+            --bg-color: #0f0f10;
+            --text-main: #dfe6e9;
+            --text-secondary: #b2bec3;
+            --card-bg: #1e1e22;
+            --header-bg: #000000;
+            --input-bg: #2d3436;
+            --input-border: #444;
+            --shadow-soft: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        /* --- CORE STYLES --- */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+            transition: background var(--transition-speed), color var(--transition-speed);
+            overflow-x: hidden;
+        }
+
+        /* --- PRELOADER --- */
+        #preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+        .loader-content { position: relative; }
+        .loader-text {
+            font-size: 32px; font-weight: 900; letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.1);
+            background: linear-gradient(to right, #ff2e63, #ff0080, #fff, #ff2e63);
+            background-size: 200% auto;
+            background-clip: text; -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 2s linear infinite;
+            text-transform: uppercase;
+        }
+        .loader-bar {
+            width: 0%; height: 4px; background: var(--accent);
+            margin-top: 20px; border-radius: 4px;
+            box-shadow: 0 0 15px var(--accent);
+            animation: loadBar 2s ease-in-out forwards;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+        @keyframes loadBar { 0% { width: 0; } 50% { width: 60%; } 100% { width: 100%; } }
+
+        /* --- HEADER --- */
+        header {
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            width: 100%; padding: 18px 25px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.2);
+            position: sticky; top: 0; z-index: 900;
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .burger-btn {
+            background: rgba(255,255,255,0.15); border: none; color: white;
+            width: 40px; height: 40px; border-radius: 12px;
+            font-size: 20px; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .burger-btn:hover { background: rgba(255,255,255,0.3); transform: scale(1.05); }
+
+        header h1 { 
+            margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #fff, #ddd); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            cursor: pointer; user-select: none; text-transform: uppercase;
+        }
+
+        /* --- LIVE COUNTER --- */
+        .live-counter {
+            font-size: 11px; font-weight: 700; color: #00b894;
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 18px; border-radius: 30px;
+            border: 2px solid rgba(0, 184, 148, 0.15);
+            position: fixed; bottom: 25px; right: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+            backdrop-filter: blur(5px); z-index: 850; transition: 0.3s;
+        }
+        body.dark-mode .live-counter { background: rgba(30, 30, 34, 0.95); border-color: rgba(0, 184, 148, 0.3); }
+        .live-dot {
+            width: 8px; height: 8px; background: #00b894; border-radius: 50%;
+            animation: pulse 1.5s infinite; box-shadow: 0 0 10px #00b894;
+        }
+        @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+
+        .lang-switcher select {
+            appearance: none; -webkit-appearance: none;
+            background: rgba(255,255,255,0.15); color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 32px 8px 14px; border-radius: 12px;
+            font-family: 'Inter', sans-serif; cursor: pointer;
+            font-size: 13px; font-weight: 700; outline: none; transition: 0.2s;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat; background-position: right 10px center; background-size: 10px;
+        }
+        .lang-switcher select:hover { background-color: rgba(255,255,255,0.25); }
+
+        /* --- SIDEBAR (GLASSMORPHISM UPGRADE) --- */
+        .sidebar-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.3); z-index: 950; display: none; backdrop-filter: blur(5px);
+        }
+        .sidebar {
+            position: fixed; top: 0; left: 0; height: 100%; width: 280px;
+            /* СУПЕР ПРОЗРАЧНОЕ СТЕКЛО */
+            background: rgba(255, 255, 255, 0.05); /* Почти невидимый фон */
+            backdrop-filter: blur(25px); /* Сильное размытие */
+            -webkit-backdrop-filter: blur(25px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2); /* Тонкая грань */
+            box-shadow: 10px 0 40px rgba(0,0,0,0.1);
+            
+            transform: translateX(-100%); transition: transform 0.4s var(--bounce);
+            z-index: 1000; padding: 100px 20px 20px 20px; display: flex; flex-direction: column; gap: 10px;
+        }
+        
+        body.dark-mode .sidebar {
+            background: rgba(0, 0, 0, 0.2);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .sidebar.open { transform: translateX(0); }
+        
+        .sidebar-item {
+            padding: 16px 20px; text-decoration: none; font-size: 16px;
+            color: var(--text-main); font-weight: 700; border-radius: var(--btn-radius);
+            transition: all 0.2s; display: flex; align-items: center; gap: 15px;
+            background: rgba(255,255,255,0.05); /* Легкий фон кнопок для читаемости */
+            border: 1px solid rgba(255,255,255,0.1);
+            width: 100%; text-align: left; cursor: pointer;
+        }
+        .sidebar-item:hover { background: rgba(255,255,255,0.2); transform: translateX(5px); }
+        .sidebar-item.active { background: var(--accent); color: white; border-color: transparent; box-shadow: 0 5px 15px rgba(255, 46, 99, 0.4); }
+
+        /* --- MAIN CONTENT --- */
+        .container { max-width: 800px; width: 94%; margin-top: 40px; padding-bottom: 120px; }
+
+        .search-box { width: 100%; margin-bottom: 15px; position: relative; }
+        .search-box input {
+            width: 100%; padding: 18px 25px 18px 50px; border-radius: 50px;
+            border: 2px solid var(--accent); background: var(--card-bg);
+            color: var(--text-main); font-size: 16px; font-weight: 700;
+            box-shadow: 0 5px 20px rgba(255, 46, 99, 0.15); transition: all 0.3s;
+        }
+        .search-box::before {
+            content: "🔍"; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); opacity: 1; font-size: 18px; z-index: 2;
+        }
+        .search-box input::placeholder { color: var(--accent); opacity: 0.6; }
+        .search-box input:focus { 
+            border-color: #ff0080; box-shadow: 0 10px 30px rgba(255, 46, 99, 0.3); 
+            transform: scale(1.01); outline: none; 
+        }
+
+        /* SEARCH HISTORY STYLES */
+        .search-history { margin-bottom: 20px; display: none; }
+        .search-history.active { display: block; }
+        .history-title { 
+            font-size: 11px; text-transform: uppercase; font-weight: 800; 
+            color: var(--text-secondary); margin-bottom: 8px; display: flex; justify-content: space-between;
+        }
+        .clear-history { cursor: pointer; color: var(--danger); }
+        .history-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+        .h-tag {
+            font-size: 12px; background: rgba(0,0,0,0.05); padding: 5px 12px; 
+            border-radius: 15px; cursor: pointer; transition: 0.2s; color: var(--text-main); font-weight: 600;
+        }
+        body.dark-mode .h-tag { background: rgba(255,255,255,0.1); }
+        .h-tag:hover { background: var(--accent); color: white; }
+
+        /* FILTER CHIPS */
+        .filter-chips { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: none; margin-bottom: 10px; }
+        .filter-chips::-webkit-scrollbar { display: none; }
+        .chip {
+            background: var(--card-bg); color: var(--text-secondary); padding: 10px 20px; 
+            border-radius: 30px; font-size: 13px; font-weight: 700; white-space: nowrap; 
+            cursor: pointer; border: 1px solid var(--input-border); transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+        .chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+        .chip.active { background: var(--accent); color: white; border-color: var(--accent); box-shadow: 0 5px 15px rgba(255, 46, 99, 0.3); }
+
+        /* --- COUPON CARD --- */
+        .coupon-card {
+            background: var(--card-bg); border-radius: var(--border-radius);
+            padding: 25px; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: var(--shadow-soft); position: relative; overflow: hidden;
+            transition: all 0.3s; border: 1px solid rgba(0,0,0,0.03);
+        }
+        .coupon-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); border-color: rgba(255, 46, 99, 0.1); }
+
+        .badge {
+            position: absolute; top: 15px; left: 15px;
+            padding: 6px 14px; font-size: 10px; font-weight: 800; text-transform: uppercase;
+            color: white; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 2;
+        }
+        .badge.hot { background: linear-gradient(135deg, #ff9a9e, #ff3d00); }
+        .badge.new { background: linear-gradient(135deg, #a18cd1, #fbc2eb); }
+
+        .coupon-left { flex: 1; padding-right: 20px; padding-left: 5px; }
+        .coupon-left.has-badge { padding-top: 25px; }
+
+        .coupon-info h2 { margin: 0 0 8px 0; font-size: 22px; font-weight: 900; color: var(--accent); line-height: 1.1; }
+        .coupon-info h2 a { text-decoration: none; color: var(--accent); display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .coupon-info h2 a:hover { opacity: 0.8; transform: translateX(3px); }
+        .coupon-info p { margin: 0 0 15px 0; color: var(--text-secondary); font-size: 14px; line-height: 1.5; font-weight: 500; }
+
+        .stats-bar {
+            display: flex; align-items: center; gap: 15px; font-size: 12px; font-weight: 600;
+            background: var(--input-bg); padding: 8px 12px; border-radius: 12px; width: fit-content;
+        }
+        .stat-item { display: flex; align-items: center; gap: 5px; }
+
+        .coupon-right { display: flex; flex-direction: row; align-items: center; gap: 12px; z-index: 5; }
+
+        .copy-btn {
+            background: var(--header-bg); color: white; border: none;
+            padding: 14px 28px; border-radius: 50px; font-weight: 700; font-size: 14px;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.2s; white-space: nowrap; 
+        }
+        .copy-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+        .copy-btn:active { transform: scale(0.95); }
+
+        .heart-btn {
+            background: var(--input-bg); border: 2px solid transparent; 
+            width: 38px; height: 38px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.3s; padding: 0; color: #ccc;
+        }
+        .heart-btn svg { width: 18px; height: 18px; fill: currentColor; transition: 0.3s; }
+        .heart-btn:hover { border-color: var(--accent); color: var(--accent); transform: scale(1.1); background: white; }
+        .heart-btn.active { background: #ffebee; color: var(--accent); border-color: var(--accent); }
+        .heart-btn.active svg { animation: heartPop 0.4s var(--bounce); }
+        @keyframes heartPop { 0% {transform: scale(1);} 50% {transform: scale(1.4);} 100% {transform: scale(1);} }
+
+        /* --- ADMIN ELEMENTS --- */
+        .delete-btn {
+            position: absolute; top: 15px; right: 15px;
+            background: rgba(255, 0, 0, 0.1); width: 32px; height: 32px; border-radius: 50%;
+            border: none; color: var(--danger); font-size: 18px; cursor: pointer;
+            display: none; align-items: center; justify-content: center; z-index: 10;
+            transition: 0.2s;
+        }
+        .delete-btn:hover { background: var(--danger); color: white; transform: rotate(90deg); }
+
+        .floating-add-btn {
+            position: fixed; bottom: 90px; right: 25px; 
+            width: 70px; height: 70px; background: var(--accent-gradient); color: white; border-radius: 50%;
+            display: none; justify-content: center; align-items: center;
+            box-shadow: 0 15px 40px rgba(255, 46, 99, 0.5); cursor: pointer; border: none;
+            font-size: 40px; transition: transform 0.3s var(--bounce); z-index: 900;
+        }
+        .floating-add-btn:hover { transform: scale(1.1) rotate(90deg); }
+
+        body.admin-mode .floating-add-btn { display: flex; animation: popIn 0.5s var(--bounce); }
+        body.admin-mode .coupon-card:hover .delete-btn { display: flex; animation: fadeIn 0.3s; }
+        @keyframes popIn { from {transform: scale(0) rotate(-180deg);} to {transform: scale(1) rotate(0);} }
+        @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+
+        /* --- MODAL & TOAST --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center;
+            z-index: 2000; backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+        }
+        .modal-box {
+            background: var(--card-bg); padding: 40px; border-radius: 30px;
+            width: 90%; max-width: 420px; position: relative;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+            animation: slideUp 0.4s var(--bounce);
+        }
+        @keyframes slideUp { from {transform: translateY(100px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+
+        .modal-box h2 { margin-top: 0; text-align: center; color: var(--text-main); font-weight: 800; font-size: 24px; margin-bottom: 25px; }
+
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 800; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
+        .input-group input {
+            width: 100%; padding: 15px; border: 2px solid transparent; background: var(--input-bg);
+            color: var(--text-main); border-radius: 12px; font-size: 16px; font-weight: 500; transition: 0.3s;
+        }
+        .input-group input:focus { border-color: var(--accent); background: var(--card-bg); }
+
+        .modal-buttons { display: flex; gap: 15px; margin-top: 30px; }
+        .btn-modal { flex: 1; padding: 15px; border-radius: 14px; font-weight: 700; cursor: pointer; border: none; font-size: 15px; transition: 0.2s; }
+        .btn-save { background: var(--accent); color: white; }
+        .btn-save:hover { box-shadow: 0 10px 20px rgba(255, 46, 99, 0.3); transform: translateY(-2px); }
+        .btn-cancel { background: transparent; border: 2px solid var(--input-border); color: var(--text-secondary); }
+        .btn-cancel:hover { background: var(--input-bg); color: var(--text-main); }
+
+        #toast {
+            visibility: hidden; min-width: 280px;
+            background: rgba(0,0,0,0.85); color: white;
+            text-align: center; border-radius: 50px; padding: 16px 24px;
+            position: fixed; z-index: 3000; left: 50%; bottom: 40px;
+            transform: translateX(-50%); font-size: 14px; font-weight: 600;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4); backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+            opacity: 0; transition: opacity 0.3s, transform 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; transform: translateX(-50%) translateY(0); }
+        
+        @media (max-width: 600px) {
+            .coupon-card { flex-direction: column; align-items: flex-start; gap: 20px; }
+            .coupon-right { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+            .copy-btn { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="preloader">
+        <div class="loader-content">
+            <div class="loader-text">SHEIN COUPONS</div>
+            <div class="loader-bar"></div>
+        </div>
+    </div>
+
+    <header>
+        <button class="burger-btn" onclick="toggleSidebar()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 6H20M4 12H20M4 18H20" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+        </button>
+
+        <h1 id="txt-title" onclick="handleSecretClick()">SHEIN COUPONS</h1>
+
+        <div class="lang-switcher">
+            <select id="languageSelect" onchange="changeLanguage()">
+                <option value="en">EN</option>
+                <option value="ru">RU</option>
+                <option value="ua">UA</option>
+                <option value="pl">PL</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="live-counter">
+        <div class="live-dot"></div>
+        <span id="liveUserText">Live: 142</span>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <button onclick="setViewMode('all')" id="menu-all" class="sidebar-item active">
+            <span>🏠</span> <span id="txt-menu-all">All Coupons</span>
+        </button>
+        <button onclick="setViewMode('favorites')" id="menu-fav" class="sidebar-item">
+            <span>❤️</span> <span id="txt-menu-fav">Favorites</span>
+        </button>
+        <div style="flex-grow: 1;"></div>
+        <button class="sidebar-item" onclick="toggleTheme()">
+            <span id="theme-icon">🌙</span> <span id="txt-theme">Dark Mode</span>
+        </button>
+    </div>
+
+    <main class="container">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search for discount..." onkeypress="handleSearchEnter(event)" oninput="render()">
+        </div>
+
+        <div class="search-history" id="searchHistory">
+            <div class="history-title">
+                <span id="txt-history-title">Recent Searches</span>
+                <span class="clear-history" onclick="clearHistory()" id="txt-clear">Clear</span>
+            </div>
+            <div class="history-tags" id="historyTags"></div>
+        </div>
+
+        <div class="filter-chips">
+            <div class="chip active" onclick="filterChip('all', this)" id="chip-all">All</div>
+            <div class="chip" onclick="filterChip('free', this)" id="chip-free">Free Ship</div>
+            <div class="chip" onclick="filterChip('15', this)">-15%</div>
+            <div class="chip" onclick="filterChip('20', this)">-20%</div>
+            <div class="chip" onclick="filterChip('acc', this)">Accessories</div>
+        </div>
+
+        <h3 id="listTitle" style="display:none; color: var(--text-main); margin-left: 5px;"></h3>
+        
+        <div id="couponList"></div>
+    </main>
+
+    <button class="floating-add-btn" onclick="openModal()">+</button>
+    
+    <div id="toast">✅ Code Copied!</div>
+
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-box">
+            <h2 id="txt-modal-title">Add Coupon</h2>
+            
+            <div class="input-group">
+                <label id="txt-label-title">Discount Title</label>
+                <input type="text" id="inputTitle" placeholder="e.g. 50% OFF">
+            </div>
+
+            <div class="input-group">
+                <label id="txt-label-desc">Description</label>
+                <input type="text" id="inputDesc" placeholder="e.g. Orders $99+">
+            </div>
+
+            <div class="input-group">
+                <label id="txt-label-code">Promo Code</label>
+                <input type="text" id="inputCode" placeholder="e.g. SHEIN2026">
+            </div>
+
+            <div class="input-group">
+                <label id="txt-label-link">Direct Link (Optional)</label>
+                <input type="text" id="inputLink" placeholder="https://...">
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-modal btn-cancel" id="txt-btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-modal btn-save" id="txt-btn-save" onclick="saveCoupon()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOADING SCREEN ---
+        window.addEventListener('load', () => {
+            const preloader = document.getElementById('preloader');
+            setTimeout(() => {
+                preloader.style.opacity = '0';
+                preloader.style.visibility = 'hidden';
+            }, 2500); 
+        });
+
+        // --- CONFIG ---
+        const CONFIG = {
+            storageKey: 'shein_ultimate_v14',
+            historyKey: 'shein_history_v1',
+            adminPass: 'SheinBoss2026!',
+            clicksToOpen: 7
+        };
+
+        let state = {
+            lang: 'en',
+            viewMode: 'all',
+            filter: 'all',
+            isDark: false,
+            isAdmin: false,
+            adminClicks: 0
+        };
+
+        const translations = {
+            en: {
+                title: "SHEIN COUPONS", searchPlace: "Search for discount...", 
+                menuAll: "All Coupons", menuFav: "Favorites", themeDark: "Dark Mode", themeLight: "Light Mode",
+                titleFav: "❤️ Favorites",
+                modalTitle: "New Coupon", labelTitle: "Discount Title", labelDesc: "Description", labelCode: "Promo Code", labelLink: "Link URL",
+                btnCancel: "Cancel", btnSave: "Save to Vault", btnGet: "Copy Code", copied: "Copied!",
+                toastMsg: "✅ Code copied successfully!", used: "used", verified: "Verified",
+                chipAll: "All", chipFree: "Free Ship", live: "Live:",
+                histTitle: "Recent Searches", clear: "Clear",
+                phTitle: "e.g. 50% OFF", phDesc: "e.g. Orders $99+", phCode: "e.g. SHEIN2026"
+            },
+            ru: {
+                title: "SHEIN КУПОНЫ", searchPlace: "Найти скидку...", 
+                menuAll: "Все купоны", menuFav: "Избранное", themeDark: "Темная тема", themeLight: "Светлая тема",
+                titleFav: "❤️ Мои любимые",
+                modalTitle: "Добавить купон", labelTitle: "Заголовок", labelDesc: "Описание", labelCode: "Промокод", labelLink: "Ссылка",
+                btnCancel: "Отмена", btnSave: "Сохранить", btnGet: "Копировать", copied: "Скопировано!",
+                toastMsg: "✅ Код скопирован в буфер!", used: "тыс. исп.", verified: "Проверено",
+                chipAll: "Все", chipFree: "Доставка", live: "Онлайн:",
+                histTitle: "История поиска", clear: "Очистить",
+                phTitle: "напр. 50% СКИДКА", phDesc: "напр. Заказ от $99", phCode: "напр. SHEIN2026"
+            },
+            ua: {
+                title: "SHEIN КУПОНИ", searchPlace: "Знайти знижку...", 
+                menuAll: "Всі купони", menuFav: "Обране", themeDark: "Темна тема", themeLight: "Світла тема",
+                titleFav: "❤️ Обране",
+                modalTitle: "Новий купон", labelTitle: "Заголовок", labelDesc: "Опис", labelCode: "Промокод", labelLink: "Посилання",
+                btnCancel: "Скасувати", btnSave: "Зберегти", btnGet: "Копіювати", copied: "Скопійовано!",
+                toastMsg: "✅ Код скопійовано!", used: "тис. вик.", verified: "Перевірено",
+                chipAll: "Всі", chipFree: "Доставка", live: "Онлайн:",
+                histTitle: "Історія пошуку", clear: "Очистити",
+                phTitle: "напр. 50% ЗНИЖКА", phDesc: "напр. Замовлення від $99", phCode: "напр. SHEIN2026"
+            },
+            pl: {
+                title: "SHEIN KUPONY", searchPlace: "Szukaj...", 
+                menuAll: "Wszystkie", menuFav: "Ulubione", themeDark: "Ciemny", themeLight: "Jasny",
+                titleFav: "❤️ Ulubione",
+                modalTitle: "Nowy Kupon", labelTitle: "Tytuł", labelDesc: "Opis", labelCode: "Kod", labelLink: "Link",
+                btnCancel: "Anuluj", btnSave: "Zapisz", btnGet: "Kopiuj", copied: "Skopiowano!",
+                toastMsg: "✅ Kod skopiowany!", used: "użyto", verified: "Zweryfikowano",
+                chipAll: "Wszystkie", chipFree: "Dostawa", live: "Na żywo:",
+                histTitle: "Ostatnie wyszukiwania", clear: "Wyczyść",
+                phTitle: "np. 50% ZNIŻKI", phDesc: "np. Zamówienie $99+", phCode: "np. SHEIN2026"
+            }
+        };
+
+        const hardcodedCoupons = [
+            { id: 1, title: "-15% OFF", desc: "No min. order required / Без минимума", code: "NEWUSER15", link: "https://m.shein.com/", isFavorite: false, usage: 4102, badge: "hot" },
+            { id: 2, title: "FREE SHIP", desc: "Valid for 24 hours / Действует сутки", code: "FREESHIP26", link: "", isFavorite: true, usage: 8930, badge: "new" },
+            { id: 3, title: "-20% EXTRA", desc: "Orders $69+ / Заказы от $69", code: "VIP20", link: "", isFavorite: false, usage: 524, badge: "" }
+        ];
+
+        let coupons = [];
+        let searchHistory = [];
+
+        function init() {
+            // Coupons
+            const stored = localStorage.getItem(CONFIG.storageKey);
+            coupons = stored ? JSON.parse(stored) : hardcodedCoupons;
+
+            // History
+            const storedHist = localStorage.getItem(CONFIG.historyKey);
+            searchHistory = storedHist ? JSON.parse(storedHist) : [];
+
+            // Admin
+            if(sessionStorage.getItem('shein_admin_session') === 'true') {
+                state.isAdmin = true;
+                document.body.classList.add('admin-mode');
+            }
+            render();
+            renderHistory();
+            startLiveCounter();
+        }
+
+        function saveToStorage() { localStorage.setItem(CONFIG.storageKey, JSON.stringify(coupons)); }
+        function saveHistoryToStorage() { localStorage.setItem(CONFIG.historyKey, JSON.stringify(searchHistory)); }
+
+        // --- SEARCH HISTORY LOGIC ---
+        function handleSearchEnter(e) {
+            if(e.key === 'Enter') {
+                const term = e.target.value.trim();
+                if(term) {
+                    // Add to history if unique
+                    if(!searchHistory.includes(term)) {
+                        searchHistory.unshift(term); // Add to beginning
+                        if(searchHistory.length > 5) searchHistory.pop(); // Keep max 5
+                        saveHistoryToStorage();
+                        renderHistory();
+                    }
+                    // e.target.blur(); // Optional: close keyboard
+                }
+            }
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('searchHistory');
+            const tagsContainer = document.getElementById('historyTags');
+            
+            if(searchHistory.length === 0) {
+                container.classList.remove('active');
+                return;
+            }
+            
+            container.classList.add('active');
+            tagsContainer.innerHTML = '';
+            
+            searchHistory.forEach(term => {
+                const tag = document.createElement('div');
+                tag.className = 'h-tag';
+                tag.innerText = term;
+                tag.onclick = () => {
+                    document.getElementById('searchInput').value = term;
+                    render();
+                };
+                tagsContainer.appendChild(tag);
+            });
+        }
+
+        function clearHistory() {
+            searchHistory = [];
+            saveHistoryToStorage();
+            renderHistory();
+        }
+
+        // --- RENDER ---
+        function render() {
+            const container = document.getElementById('couponList');
+            const searchVal = document.getElementById('searchInput').value.toLowerCase();
+            const t = translations[state.lang];
+            
+            container.innerHTML = "";
+
+            let sorted = [...coupons].sort((a, b) => {
+                let scoreA = (a.isFavorite ? 5 : 0) + (a.badge === 'hot' ? 3 : 0) + (a.badge === 'new' ? 2 : 0);
+                let scoreB = (b.isFavorite ? 5 : 0) + (b.badge === 'hot' ? 3 : 0) + (b.badge === 'new' ? 2 : 0);
+                return scoreB - scoreA;
+            });
+
+            let filtered = sorted.filter(c => {
+                const matchesSearch = c.title.toLowerCase().includes(searchVal) || 
+                                      c.desc.toLowerCase().includes(searchVal) ||
+                                      c.code.toLowerCase().includes(searchVal);
+                const matchesView = (state.viewMode === 'favorites') ? c.isFavorite : true;
+                let matchesChip = true;
+                if(state.filter === 'free') matchesChip = c.title.toLowerCase().includes('free');
+                if(state.filter === '15') matchesChip = c.title.includes('15');
+                if(state.filter === '20') matchesChip = c.title.includes('20');
+                if(state.filter === 'acc') matchesChip = c.desc.toLowerCase().includes('acc');
+                return matchesSearch && matchesView && matchesChip;
+            });
+
+            const titleEl = document.getElementById('listTitle');
+            if (state.viewMode === 'favorites') {
+                titleEl.style.display = 'block';
+                titleEl.innerText = t.titleFav;
+            } else {
+                titleEl.style.display = 'none';
+            }
+
+            if(filtered.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding: 60px 20px; opacity: 0.6;">
+                        <div style="font-size: 40px; margin-bottom: 10px;">🍃</div>
+                        <div style="font-weight:600;">No active codes found</div>
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach((c) => {
+                let titleHtml = `<h2>${c.title}</h2>`;
+                if(c.link) titleHtml = `<h2><a href="${c.link}" target="_blank">${c.title} ↗</a></h2>`;
+
+                const heartClass = c.isFavorite ? "active" : "";
+                let badgeHtml = '';
+                if(c.badge === 'hot') badgeHtml = `<div class="badge hot">HOT 🔥</div>`;
+                else if(c.badge === 'new') badgeHtml = `<div class="badge new">NEW ✨</div>`;
+                const textClass = badgeHtml ? 'coupon-left has-badge' : 'coupon-left';
+
+                const html = `
+                    <div class="coupon-card">
+                        ${badgeHtml}
+                        <button class="delete-btn" onclick="deleteCoupon(${c.id})">✕</button>
+                        
+                        <div class="${textClass}">
+                            <div class="coupon-info">
+                                ${titleHtml}
+                                <p>${c.desc}</p>
+                                <div class="stats-bar">
+                                    <span class="stat-item" style="color:#00b894">🛡️ ${t.verified}</span>
+                                    <span style="opacity:0.3">|</span>
+                                    <span class="stat-item" style="color:#ffa502">👥 ${c.usage} ${t.used}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="coupon-right">
+                            <button class="copy-btn" onclick="copyCode(this, '${c.code}')">${t.btnGet}</button>
+                            <button class="heart-btn ${heartClass}" onclick="toggleFavorite(${c.id})">
+                                <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function handleSecretClick() {
+            if(state.isAdmin) return;
+            state.adminClicks++;
+            
+            if(state.adminClicks >= CONFIG.clicksToOpen) {
+                const pass = prompt("🔒 ADMIN VAULT\nEnter Password:");
+                if(pass === CONFIG.adminPass) {
+                    alert("✅ ACCESS GRANTED.");
+                    state.isAdmin = true;
+                    document.body.classList.add('admin-mode');
+                    sessionStorage.setItem('shein_admin_session', 'true');
+                } else {
+                    alert("⛔ ACCESS DENIED.");
+                }
+                state.adminClicks = 0;
+            }
+        }
+
+        function saveCoupon() {
+            const title = document.getElementById('inputTitle').value;
+            const desc = document.getElementById('inputDesc').value;
+            const code = document.getElementById('inputCode').value;
+            const link = document.getElementById('inputLink').value;
+
+            if(!title || !code) { alert("Missing data!"); return; }
+
+            const newId = Date.now();
+            const randomUsage = Math.floor(Math.random() * (5000 - 100) + 100);
+
+            coupons.unshift({
+                id: newId, title, desc, code, link,
+                isFavorite: false, usage: randomUsage, badge: "new"
+            });
+            
+            saveToStorage(); render(); closeModal();
+            
+            ['inputTitle','inputDesc','inputCode','inputLink'].forEach(id => document.getElementById(id).value = "");
+        }
+
+        function deleteCoupon(id) {
+            if(confirm("Confirm deletion?")) {
+                coupons = coupons.filter(c => c.id !== id);
+                saveToStorage(); render();
+            }
+        }
+
+        function copyCode(btn, code) {
+            navigator.clipboard.writeText(code).then(() => {
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ff2e63', '#000', '#fff'] });
+                const toast = document.getElementById("toast");
+                toast.innerText = translations[state.lang].toastMsg;
+                toast.className = "show";
+                setTimeout(() => toast.className = "", 3000);
+                const oldText = btn.innerText;
+                btn.innerText = "✓";
+                btn.style.background = "#00b894";
+                setTimeout(() => {
+                    btn.innerText = oldText;
+                    btn.style.background = "";
+                }, 2000);
+            });
+        }
+
+        function toggleFavorite(id) {
+            const c = coupons.find(i => i.id === id);
+            if(c) { c.isFavorite = !c.isFavorite; saveToStorage(); render(); }
+        }
+
+        function startLiveCounter() {
+            const el = document.getElementById('liveUserText');
+            setInterval(() => {
+                const num = Math.floor(Math.random() * (350 - 120) + 120);
+                el.innerText = translations[state.lang].live + " " + num;
+            }, 4000);
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebarOverlay');
+            sb.classList.toggle('open');
+            ov.style.display = sb.classList.contains('open') ? 'block' : 'none';
+        }
+        
+        // --- COMPLETE TRANSLATION FUNCTION ---
+        function changeLanguage() {
+            state.lang = document.getElementById('languageSelect').value;
+            const t = translations[state.lang];
+            
+            // Text Elements
+            document.getElementById('txt-title').innerText = t.title;
+            document.getElementById('txt-menu-all').innerText = t.menuAll;
+            document.getElementById('txt-menu-fav').innerText = t.menuFav;
+            document.getElementById('txt-modal-title').innerText = t.modalTitle;
+            document.getElementById('txt-label-title').innerText = t.labelTitle;
+            document.getElementById('txt-label-desc').innerText = t.labelDesc;
+            document.getElementById('txt-label-code').innerText = t.labelCode;
+            document.getElementById('txt-label-link').innerText = t.labelLink;
+            document.getElementById('txt-btn-cancel').innerText = t.btnCancel;
+            document.getElementById('txt-btn-save').innerText = t.btnSave;
+            document.getElementById('chip-all').innerText = t.chipAll;
+            document.getElementById('chip-free').innerText = t.chipFree;
+            document.getElementById('txt-history-title').innerText = t.histTitle;
+            document.getElementById('txt-clear').innerText = t.clear;
+
+            // Placeholders
+            document.getElementById('searchInput').placeholder = t.searchPlace;
+            document.getElementById('inputTitle').placeholder = t.phTitle;
+            document.getElementById('inputDesc').placeholder = t.phDesc;
+            document.getElementById('inputCode').placeholder = t.phCode;
+
+            // Theme Text
+            const themeTxt = document.getElementById('txt-theme');
+            themeTxt.innerText = state.isDark ? t.themeLight : t.themeDark;
+
+            render();
+        }
+
+        function toggleTheme() {
+            state.isDark = !state.isDark;
+            document.body.classList.toggle('dark-mode', state.isDark);
+            const t = translations[state.lang];
+            const txt = document.getElementById('txt-theme');
+            const icon = document.getElementById('theme-icon');
+            if(state.isDark) { txt.innerText = t.themeLight; icon.innerText = "☀️"; }
+            else { txt.innerText = t.themeDark; icon.innerText = "🌙"; }
+            toggleSidebar();
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+            if(mode === 'all') document.getElementById('menu-all').classList.add('active');
+            if(mode === 'favorites') document.getElementById('menu-fav').classList.add('active');
+            toggleSidebar(); render();
+        }
+
+        function filterChip(type, el) {
+            state.filter = type;
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            render();
+        }
+
+        function openModal() { document.getElementById('addModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('addModal').style.display = 'none'; }
+
+        init();
+    </script>
+</body>
+</html>
